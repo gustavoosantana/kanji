@@ -36,6 +36,12 @@
           <option value="kanji">o kanji, e eu lembro o significado</option>
           <option value="keyword">a palavra-chave, e eu escrevo o kanji</option>
         </select></label>
+      <fieldset id="skills">
+        <legend>No treino de palavras, perguntar</legend>
+        <label class="check"><input type="checkbox" value="meaning"> Significado</label>
+        <label class="check"><input type="checkbox" value="reading"> Leitura</label>
+        <label class="check"><input type="checkbox" value="writing"> Escrita, com o dedo na tela</label>
+      </fieldset>
       <label class="check"><input type="checkbox" id="romaji"> Mostrar romaji (mizu)</label>
     </section>
     <section>
@@ -80,21 +86,29 @@
       </div>
     </footer>
   </main>
-  <main id="reading" class="session" hidden>
-    <header><button id="readingBack" class="quiet">Voltar</button><span id="readingLeft"></span></header>
+  <main id="drill" class="session" hidden>
+    <header><button id="drillBack" class="quiet">Voltar</button><span id="drillLeft"></span></header>
     <section id="question">
-      <p id="readingWord" lang="ja"></p>
-      <p id="readingInfo" role="status"></p>
+      <p id="drillWord" lang="ja"></p>
+      <p id="drillInfo" role="status"></p>
       <div id="options"></div>
-      <button id="readingListen">Ouvir</button>
-      <p id="readingVoice" role="status"></p>
+      <div id="write">
+        <div id="board" lang="ja"></div>
+        <div id="tools" class="tools"><button id="undo">Desfazer traço</button><button id="clear">Limpar</button></div>
+        <p id="strokes" role="status"></p>
+      </div>
+      <button id="drillListen">Ouvir</button>
+      <p id="drillVoice" role="status"></p>
     </section>
     <section id="result">
       <h1 id="score"></h1>
       <p id="resultNote"></p>
       <ul id="missed" class="words"></ul>
     </section>
-    <footer><button id="readingNext" class="primary"></button></footer>
+    <footer>
+      <button id="drillNext" class="primary"></button>
+      <div id="selfGrade" class="choice"><button data-ok="">Errei</button><button data-ok="1">Acertei</button></div>
+    </footer>
   </main>
   <script type="module" src="app.js"></script>
 </body>

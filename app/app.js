@@ -1,6 +1,7 @@
+import { createBoard } from './draw.js';
 import { createBackup, normalize, parseBackup } from './backup.js';
-import { KANJI } from './kanji.js';
-import { choices, gradeReading, seenWords, session, toRomaji } from './reading.js';
+import { KANJI, STROKES } from './kanji.js';
+import { gradePractice, meaningChoices, readingChoices, seenWords, session, toRomaji, writable } from './practice.js';
 import { clampGoal, dayNumber, grade, pending } from './srs.js';
 
 const $ = (id) => document.getElementById(id);
@@ -63,10 +64,10 @@ function renderToday() {
   $('start').disabled = cards.length === 0;
   $('start').textContent = label ? `Estudar: ${label}` : 'Tudo feito por hoje';
   const words = seenWords(KANJI, state.progress).length;
-  $('practice').disabled = words === 0;
-  $('practice').textContent = words === 0
-    ? 'Treinar leitura: estude um kanji antes'
-    : `Treinar leitura (${plural(words, 'palavra', 'palavras')})`;
+  $('practice').disabled = Object.values(practicePools()).every((pool) => pool.length === 0);
+  $('practice').textContent = words === 0 ? 'Treinar palavras: estude um kanji antes'
+    : state.skills.length === 0 ? 'Treinar palavras: escolha o que perguntar'
+      : `Treinar palavras (${words})`;
 }
 
 function showHome() {
@@ -87,12 +88,13 @@ function showHome() {
   $('goal').value = state.goal;
   $('romaji').checked = state.romaji;
   $('front').value = state.front;
+  for (const box of $('skills').querySelectorAll('input')) box.checked = state.skills.includes(box.value);
   $('backupNote').textContent = state.lastBackup
     ? `Último backup em ${new Date(state.lastBackup).toLocaleDateString('pt-BR')}.`
     : 'Seu progresso fica só neste aparelho. Salve uma cópia de vez em quando.';
   renderToday();
   $('study').hidden = true;
-  $('reading').hidden = true;
+  $('drill').hidden = true;
   $('home').hidden = false;
 }
 
@@ -165,74 +167,132 @@ function rate(rating) {
   showNext();
 }
 
-// ---------- Treino de leitura ----------
+// ---------- Treino de palavras ----------
 
-let drill = null; // { queue, total, missed }: a fila tem as palavras que faltam
+let drill = null; // { queue, total, missed }: a fila tem as perguntas que faltam
+let board = null;
 
-function startReading() {
-  const queue = session(seenWords(KANJI, state.progress), state.reading, today());
+function practicePools() {
+  const words = seenWords(KANJI, state.progress);
+  const pools = { meaning: words, reading: words, writing: words.filter((w) => writable(w, state.progress)) };
+  return Object.fromEntries(state.skills.map((skill) => [skill, pools[skill]]));
+}
+
+function startDrill() {
+  const queue = session(practicePools(), state, today());
+  if (queue.length === 0) return;
   drill = { queue, total: queue.length, missed: new Map() };
   $('home').hidden = true;
-  $('reading').hidden = false;
+  $('drill').hidden = false;
   showQuestion();
 }
 
+const withRomaji = (kana) => (state.romaji ? `${kana} (${toRomaji(kana)})` : kana);
+
 function showQuestion() {
-  const [word] = drill.queue;
-  $('question').hidden = !word;
-  $('result').hidden = Boolean(word);
+  const [question] = drill.queue;
+  $('question').hidden = !question;
+  $('result').hidden = Boolean(question);
+  $('selfGrade').hidden = true;
   scrollTo(0, 0);
-  if (!word) return showResult();
-  $('readingLeft').textContent = drill.queue.length === 1 ? 'Falta 1' : `Faltam ${drill.queue.length}`;
-  $('readingWord').textContent = word.text;
-  $('readingInfo').textContent = 'Como se lê?';
-  $('readingListen').hidden = true;
-  $('readingVoice').textContent = '';
-  $('readingNext').hidden = true;
-  $('readingNext').textContent = 'Continuar';
-  $('options').replaceChildren(...choices(word).map((kana) => {
-    const button = el('button', '', kana, 'ja');
-    button.dataset.kana = kana;
-    if (state.romaji) button.append(el('small', '', toRomaji(kana), 'ja-Latn'));
-    button.addEventListener('click', () => answer(word, kana));
+  if (!question) return showResult();
+  const { word, skill } = question;
+  const writing = skill === 'writing';
+  $('drillLeft').textContent = drill.queue.length === 1 ? 'Falta 1' : `Faltam ${drill.queue.length}`;
+  $('drillWord').className = writing ? 'meaning' : '';
+  $('drillWord').lang = writing ? 'pt-BR' : 'ja';
+  $('drillWord').textContent = writing ? word.meaning : word.text;
+  $('drillInfo').textContent = {
+    meaning: 'O que significa?', reading: 'Como se lê?', writing: `Escreva em kanji: ${withRomaji(word.kana)}`,
+  }[skill];
+  $('drillListen').hidden = true;
+  $('drillVoice').textContent = '';
+  $('options').hidden = writing;
+  $('write').hidden = !writing;
+  $('drillNext').hidden = !writing;
+  $('drillNext').textContent = writing ? 'Comparar com o modelo' : 'Continuar';
+  $('drillNext').onclick = writing ? () => compareWriting(question) : showQuestion;
+  if (writing) {
+    $('tools').hidden = false;
+    $('strokes').textContent = '';
+    board = createBoard($('board'), word.text);
+  } else {
+    showOptions(question);
+  }
+}
+
+function showOptions(question) {
+  const { word, skill } = question;
+  const reading = skill === 'reading';
+  const right = reading ? word.kana : word.meaning;
+  $('options').className = reading ? '' : 'text';
+  $('options').replaceChildren(...(reading ? readingChoices : meaningChoices)(word).map((option) => {
+    const button = el('button', '', option, reading ? 'ja' : '');
+    button.dataset.option = option;
+    if (reading && state.romaji) button.append(el('small', '', toRomaji(option), 'ja-Latn'));
+    button.addEventListener('click', () => {
+      for (const b of $('options').children) {
+        b.disabled = true;
+        if (b.dataset.option === right) b.className = 'right';
+        else if (b === button) b.className = 'wrong';
+      }
+      const correct = option === right;
+      record(question, correct);
+      $('drillInfo').textContent = `${correct ? 'Certo!' : 'Não.'} ${word.text}: ${withRomaji(word.kana)}, ${word.meaning}.`;
+      offerSound(word);
+      $('drillNext').hidden = false;
+      $('drillNext').focus({ preventScroll: true });
+    });
     return button;
   }));
 }
 
-function answer(word, chosen) {
-  const correct = chosen === word.kana;
-  const retry = drill.missed.has(word.text);
+function compareWriting(question) {
+  const parts = board.compare().map(({ char, drawn }) =>
+    `${char} tem ${plural(STROKES[char], 'traço', 'traços')}${drawn ? `, você fez ${drawn}` : ''}`);
+  $('strokes').textContent = `${parts.join('. ')}.`;
+  $('drillInfo').textContent = 'O modelo está em azul, atrás do seu. Ficou igual?';
+  $('tools').hidden = true;
+  $('drillNext').hidden = true;
+  $('selfGrade').hidden = false;
+  $('selfGrade').onclick = (e) => {
+    if (e.target.dataset.ok === undefined) return;
+    record(question, Boolean(e.target.dataset.ok));
+    showQuestion();
+  };
+  offerSound(question.word);
+}
+
+function offerSound(word) {
+  $('drillListen').hidden = false;
+  $('drillListen').onclick = () => speak(word.kana, $('drillVoice'));
+}
+
+/** Tira a pergunta da fila e guarda o resultado; se errou, ela volta no fim desta sessão. */
+function record(question, correct) {
+  const { word, skill } = question;
+  const retry = drill.missed.has(question);
   drill.queue.shift();
   if (!correct) {
-    drill.missed.set(word.text, word);
-    drill.queue.push(word); // volta no fim desta sessão
+    drill.missed.set(question, word);
+    drill.queue.push(question);
   }
-  // Acertar na repetição não apaga o erro: a palavra volta no próximo treino.
-  if (!retry) {
-    state.reading[word.text] = gradeReading(state.reading[word.text], correct, today(), Date.now());
-    save();
-  }
-  for (const button of $('options').children) {
-    button.disabled = true;
-    if (button.dataset.kana === word.kana) button.className = 'right';
-    else if (button.dataset.kana === chosen) button.className = 'wrong';
-  }
-  $('readingInfo').textContent = `${correct ? 'Certo!' : `Não. É ${word.kana}.`} Significa: ${word.meaning}.`;
-  $('readingListen').hidden = false;
-  $('readingListen').onclick = () => speak(word.kana, $('readingVoice'));
-  $('readingNext').hidden = false;
-  $('readingNext').focus({ preventScroll: true });
+  // Acertar na repetição não apaga o erro: a pergunta volta no próximo treino.
+  if (retry) return;
+  state[skill][word.text] = gradePractice(state[skill][word.text], correct, today(), Date.now());
+  save();
 }
 
 function showResult() {
-  const missed = [...drill.missed.values()];
-  $('readingLeft').textContent = '';
-  $('score').textContent = `${drill.total - missed.length} de ${drill.total} de primeira`;
+  const missed = [...new Set(drill.missed.values())];
+  $('drillLeft').textContent = '';
+  $('score').textContent = `${drill.total - drill.missed.size} de ${drill.total} de primeira`;
   $('resultNote').textContent = missed.length
-    ? 'Estas voltam no próximo treino. Toque para ouvir.' : 'Você leu todas sem errar.';
+    ? 'Estas voltam no próximo treino. Toque para ouvir.' : 'Você acertou todas de primeira.';
   $('missed').replaceChildren(...missed.map((w) => wordItem(w, $('resultNote'))));
-  $('readingNext').hidden = false;
-  $('readingNext').textContent = 'Concluir';
+  $('drillNext').hidden = false;
+  $('drillNext').textContent = 'Concluir';
+  $('drillNext').onclick = showHome;
 }
 
 // ---------- Backup ----------
@@ -286,9 +346,15 @@ $('file').addEventListener('change', async (e) => {
 
 $('start').addEventListener('click', showNext);
 $('back').addEventListener('click', showHome);
-$('practice').addEventListener('click', startReading);
-$('readingBack').addEventListener('click', showHome);
-$('readingNext').addEventListener('click', () => ($('question').hidden ? showHome() : showQuestion()));
+$('practice').addEventListener('click', startDrill);
+$('drillBack').addEventListener('click', showHome);
+$('undo').addEventListener('click', () => board.undo());
+$('clear').addEventListener('click', () => board.clear());
+$('skills').addEventListener('change', () => {
+  state.skills = [...$('skills').querySelectorAll('input:checked')].map((box) => box.value);
+  save();
+  renderToday();
+});
 $('reveal').addEventListener('click', () => show(current, 'answer'));
 // A lição entra na fila de hoje para ser testada depois de outros cartões.
 $('learned').addEventListener('click', () => rate('again'));

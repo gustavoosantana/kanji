@@ -32,7 +32,7 @@ button:disabled { opacity: .55; cursor: default; }
 .primary { width: 100%; min-height: 54px; background: var(--indigo); color: var(--on-indigo); border-color: transparent; }
 .quiet { background: none; border: 0; padding-inline: 0; color: var(--indigo); }
 
-#summary, #hint, #left, #readingLeft, #readingInfo, #readingVoice, #resultNote, .romaji, #voiceNote, #pace, #usedIn { color: var(--muted); }
+#summary, #hint, #left, #drillLeft, #drillInfo, #drillVoice, #resultNote, .romaji, #voiceNote, #pace, #usedIn { color: var(--muted); }
 input[type=number], select, textarea {
   border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: inherit; font: inherit;
 }
@@ -97,8 +97,8 @@ footer {
 #grades button { padding-inline: 6px; }
 
 #question, #result { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
-#readingWord { margin-top: 5vh; font: min(24vw, 96px)/1.2 var(--kanji); }
-#readingInfo { min-height: 3em; }
+#drillWord { margin-top: 5vh; font: min(24vw, 96px)/1.2 var(--kanji); }
+#drillInfo { min-height: 3em; }
 #options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 #options button { min-height: 72px; padding: 8px; font-size: 21px; font-weight: 500; }
 #options small { display: block; color: var(--muted); font-size: 15px; font-weight: 400; }
@@ -108,3 +108,19 @@ footer {
 #options .wrong { border: 2px dashed var(--ink); text-decoration: line-through; }
 #result h1 { margin-top: 12vh; }
 #missed { width: 100%; }
+
+#drillWord.meaning { margin-top: 0; font: 700 28px/1.2 system-ui, sans-serif; }
+#options.text button { font-size: 17px; }
+.board { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; width: 100%; }
+.board .box { position: relative; width: var(--box); touch-action: none; user-select: none; -webkit-user-select: none; }
+.board.size1 { --box: min(62vw, 250px); }
+.board.size2 { --box: min(42vw, 180px); }
+.board.size3 { --box: min(27vw, 120px); }
+.board .given { font: 30px/1 var(--kanji); }
+.board svg, .board .model { position: absolute; inset: 0; width: 100%; height: 100%; }
+.board .model { display: grid; place-items: center; font: calc(var(--box) * .82)/1 var(--kanji); color: var(--indigo); opacity: .35; }
+.board polyline { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.tools, .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+#write { display: grid; gap: 12px; width: 100%; }
+#strokes { color: var(--muted); }
+.settings fieldset { display: grid; border: 0; padding: 0; margin: 0; }
