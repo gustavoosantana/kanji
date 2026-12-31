@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Kanji</title>
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Kanji">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="home">
+    <h1>Kanji</h1>
+    <p id="install" hidden>Antes de começar, instale o app: no Safari, abra Compartilhar e escolha
+      "Adicionar à Tela de Início". O progresso feito aqui no Safari não passa para o app instalado.</p>
+    <section class="today">
+      <label class="goal" for="goal">Quero aprender
+        <input id="goal" type="number" inputmode="numeric" min="1" max="50" step="1">
+        kanjis novos por dia</label>
+      <p id="pace" role="status"></p>
+      <button id="start" class="primary"></button>
+    </section>
+    <section>
+      <h2>Todos os kanjis</h2>
+      <p id="summary"></p>
+      <ul id="grid"></ul>
+    </section>
+    <section class="settings">
+      <h2>Como estudar</h2>
+      <label>Na revisão, mostrar primeiro
+        <select id="front">
+          <option value="kanji">o kanji, e eu lembro o significado</option>
+          <option value="keyword">a palavra-chave, e eu escrevo o kanji</option>
+        </select></label>
+      <label class="check"><input type="checkbox" id="romaji"> Mostrar romaji (mizu)</label>
+    </section>
+    <section>
+      <h2>Backup</h2>
+      <p id="backupNote" role="status"></p>
+      <div class="pair">
+        <button id="export">Salvar backup</button>
+        <button id="import">Restaurar</button>
+      </div>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+    </section>
+  </main>
+
+  <main id="study" hidden>
+    <header><button id="back" class="quiet">Voltar</button><span id="left"></span></header>
+    <section id="card">
+      <div class="paper" lang="ja" id="kanji"></div>
+      <p id="prompt"></p>
+      <p id="hint"></p>
+      <div id="answer">
+        <h1 id="keyword"></h1>
+        <p class="kana"><span lang="ja" id="kana"></span> <span class="romaji" id="kanaRomaji"></span></p>
+        <button id="listen">Ouvir</button>
+        <p id="voiceNote" role="status"></p>
+        <h2>Como se forma</h2>
+        <ul id="parts"></ul>
+        <p id="story"></p>
+        <p id="usedIn"></p>
+        <label for="mine">Minha história</label>
+        <textarea id="mine" rows="2" placeholder="Uma imagem sua fixa melhor que a minha"></textarea>
+        <h2>Palavras</h2>
+        <ul id="words"></ul>
+      </div>
+    </section>
+    <footer>
+      <button id="reveal" class="primary">Mostrar resposta</button>
+      <button id="learned" class="primary">Já imaginei a cena, continuar</button>
+      <div id="grades">
+        <button data-rating="again">Errei</button>
+        <button data-rating="hard">Difícil</button>
+        <button data-rating="easy">Fácil</button>
+      </div>
+    </footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

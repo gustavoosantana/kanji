@@ -1,0 +1,96 @@
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#f3f6f9, #10161f);
+  --paper: light-dark(#ffffff, #1a2330);
+  --ink: light-dark(#16202e, #e9eef5);
+  --muted: light-dark(#566375, #9caabd);
+  --line: light-dark(#cdd6e0, #344254);
+  --indigo: light-dark(#234a86, #a9c5f5);
+  --on-indigo: light-dark(#ffffff, #10203a);
+  --known: light-dark(#d9e5f6, #26395a);
+  --mincho: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--ground); color: var(--ink); font: 17px/1.45 system-ui, sans-serif; }
+main {
+  display: flex; flex-direction: column; gap: 20px;
+  width: 100%; max-width: 460px; min-height: 100dvh; margin: auto;
+  padding: max(24px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+}
+h1 { font-size: 34px; line-height: 1.1; }
+h2 { font-size: 24px; }
+ul { list-style: none; padding: 0; }
+button {
+  min-height: 48px; padding: 10px 18px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--paper); color: inherit; font: inherit; font-weight: 600; cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible, input:focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
+button:disabled { opacity: .55; cursor: default; }
+.primary { width: 100%; min-height: 54px; background: var(--indigo); color: var(--on-indigo); border-color: transparent; }
+.quiet { background: none; border: 0; padding-inline: 0; color: var(--indigo); }
+
+#summary, #hint, #left, .romaji, #voiceNote, #pace, #usedIn { color: var(--muted); }
+input[type=number], select, textarea {
+  border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: inherit; font: inherit;
+}
+select:focus-visible, textarea:focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
+#home { gap: 32px; }
+#home section { display: grid; gap: 12px; }
+.goal { font-size: 20px; line-height: 2.4; }
+#goal { width: 3.2em; min-height: 48px; margin: 0 4px; text-align: center; font-size: 24px; font-weight: 700; }
+#grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+#grid button {
+  width: 100%; min-height: 0; padding: 0; aspect-ratio: 1; border-radius: 8px; font: 27px/1 var(--mincho);
+}
+#grid .new { color: var(--muted); border-style: dashed; background: none; }
+#grid .known { background: var(--known); border-color: transparent; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#backupNote { color: var(--muted); }
+#install { padding: 14px 16px; border-radius: 10px; background: var(--known); }
+.settings label { display: grid; gap: 6px; }
+.settings select { width: 100%; min-height: 48px; padding: 0 10px; }
+.settings .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.check input { width: 22px; height: 22px; accent-color: var(--indigo); }
+
+#study { padding-bottom: 0; }
+#study header { display: flex; justify-content: space-between; align-items: center; }
+#card { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+/* Quadro de caligrafia, com as guias usadas para treinar kanji. */
+.paper {
+  display: grid; place-items: center; width: min(58vw, 230px); aspect-ratio: 1;
+  border: 2px solid var(--indigo); font: min(44vw, 172px)/1 var(--mincho);
+  background:
+    repeating-linear-gradient(var(--line) 0 6px, transparent 6px 12px) center / 1px 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 12px) center / 100% 1px no-repeat,
+    var(--paper);
+}
+#answer { width: 100%; }
+.kana { font-size: 24px; }
+.kana .romaji { display: inline-block; font-size: 17px; }
+#listen { margin-top: 12px; }
+#prompt { font-size: 34px; font-weight: 700; line-height: 1.15; margin-top: 18vh; }
+#answer h2 { margin: 28px 0 10px; font-size: 20px; text-align: left; }
+#answer label { display: block; margin: 16px 0 6px; font-weight: 600; text-align: left; }
+#mine { display: block; width: 100%; padding: 10px 12px; resize: vertical; }
+#story, #usedIn { text-align: left; }
+#usedIn { margin-top: 8px; font-size: 15px; }
+#parts { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+#parts:not(:empty) { margin-bottom: 12px; }
+#parts li { display: flex; align-items: center; gap: 8px; }
+#parts .glyph { font: 34px/1.1 var(--mincho); color: var(--indigo); }
+#words { border-top: 1px solid var(--line); text-align: left; }
+#words button {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center;
+  width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  background: none; font-weight: 400; text-align: left;
+}
+#words .text { font: 26px/1.2 var(--mincho); min-width: 3.2em; }
+#words small { display: block; color: var(--muted); font-size: 15px; }
+#voiceNote:not(:empty) { margin-top: 12px; font-size: 15px; }
+footer {
+  position: sticky; bottom: 0; margin: 0 -20px; padding: 10px 20px max(12px, env(safe-area-inset-bottom)); background: var(--ground);
+}
+#grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#grades button { padding-inline: 6px; }
