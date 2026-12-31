@@ -116,6 +116,7 @@ function wordToRomaji(kana) {
       continue;
     }
     const sound = SOUNDS[c] ?? c;
+    if (out.endsWith('n') && /^[aiueoy]/.test(sound)) out += '’'; // てんいん é ten’in, não te-nin
     out += double ? (sound.startsWith('ch') ? 't' : sound[0]) + sound : sound;
     double = false;
   }
@@ -163,8 +164,8 @@ export function toHiragana(text) {
 /** 'right', 'wrong' ou 'almost' (só errou o tamanho de uma vogal). */
 export function checkTyped(text, kana) {
   const typed = toHiragana(text);
-  const macrons = text.normalize('NFC').toLowerCase().replace(/[\s-]/g, '');
-  if (typed === kana || macrons === toRomaji(kana)) return 'right';
+  const macrons = text.normalize('NFC').toLowerCase().replace(/[\s-]/g, '').replace(/['’]/g, '');
+  if (typed === kana || macrons === toRomaji(kana).replaceAll('’', '')) return 'right';
   const flat = (k) => toRomaji(k).normalize('NFD').replace(/\u0304/g, '');
   return typed && flat(typed) === flat(kana) ? 'almost' : 'wrong';
 }

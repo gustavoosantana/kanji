@@ -95,10 +95,10 @@ test('romaji gerado bate com o de todas as palavras da lista', () => {
 });
 
 test('opções erradas preferem palavras que dividem um kanji', () => {
-  const months = ['にがつ', 'さんがつ', 'ごがつ'];
+  const isMonth = (o) => o.endsWith('がつ');
   for (let seed = 1; seed <= 20; seed++) {
     const wrong = readingChoices(find('一月'), seeded(seed)).filter((o) => o !== 'いちがつ');
-    assert.ok(wrong.some((o) => months.includes(o)), wrong.join());
+    assert.ok(wrong.some(isMonth), wrong.join());
   }
 });
 
@@ -121,4 +121,11 @@ test('digitação avisa quando só falta a vogal longa', () => {
   assert.equal(checkTyped(' Hanabi ', 'はなび'), 'right');
   assert.equal(checkTyped('hanami', 'はなび'), 'wrong');
   assert.equal(checkTyped('', 'はなび'), 'wrong');
+});
+
+test('ん antes de vogal ou y leva apóstrofo, mas digitar sem ele também vale', () => {
+  assert.equal(toRomaji('てんいん'), 'ten’in');
+  assert.equal(toRomaji('こんや'), 'kon’ya');
+  assert.equal(toRomaji('ほんや です'), 'hon’ya desu');
+  for (const typed of ['tenin', "ten'in", 'ten’in']) assert.equal(checkTyped(typed, 'てんいん'), 'right', typed);
 });

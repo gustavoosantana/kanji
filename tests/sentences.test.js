@@ -19,7 +19,7 @@ test('toda palavra tem frase, e a frase usa a palavra com a mesma leitura', () =
 });
 
 test('romaji das frases não deixa sobrar japonês', () => {
-  for (const [word, s] of Object.entries(SENTENCES)) assert.match(toRomaji(s.spaced), /^[a-zāīūēō ,.]+$/, word);
+  for (const [word, s] of Object.entries(SENTENCES)) assert.match(toRomaji(s.spaced), /^[a-zāīūēō’ ,.]+$/, word);
   assert.equal(toRomaji(SENTENCES['花火'].spaced), 'kawa de hanabi o mimashita.');
   assert.equal(toRomaji(SENTENCES['一月'].spaced), 'ichigatsu wa samui desu.');
   assert.equal(toRomaji(SENTENCES['学校'].spaced), 'gakkō wa yama no ue desu.');
