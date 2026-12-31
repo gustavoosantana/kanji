@@ -27,6 +27,7 @@
     <section>
       <h2>Todos os kanjis</h2>
       <p id="summary"></p>
+      <button id="openStats">Ver estatísticas</button>
       <ul id="grid"></ul>
     </section>
     <section class="settings">
@@ -39,7 +40,8 @@
       <fieldset id="skills">
         <legend>No treino de palavras, perguntar</legend>
         <label class="check"><input type="checkbox" value="meaning"> Significado</label>
-        <label class="check"><input type="checkbox" value="reading"> Leitura</label>
+        <label class="check"><input type="checkbox" value="reading"> Leitura, com opções</label>
+        <label class="check"><input type="checkbox" value="typing"> Leitura, digitando</label>
         <label class="check"><input type="checkbox" value="writing"> Escrita, com o dedo na tela</label>
       </fieldset>
       <label class="check"><input type="checkbox" id="romaji"> Mostrar romaji (mizu)</label>
@@ -53,6 +55,8 @@
       </div>
       <input id="file" type="file" accept=".json,application/json" hidden>
     </section>
+    <p class="credits">Ordem dos traços: <a href="https://kanjivg.tagaini.net">KanjiVG</a>, © Ulrich Apel,
+      licença <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</p>
   </main>
 
   <main id="study" class="session" hidden>
@@ -64,7 +68,7 @@
       <div id="answer">
         <h1 id="keyword"></h1>
         <p class="kana"><span lang="ja" id="kana"></span> <span class="romaji" id="kanaRomaji"></span></p>
-        <button id="listen">Ouvir</button>
+        <div class="actions"><button id="listen">Ouvir</button><button id="showStrokes">Ver os traços</button></div>
         <p id="voiceNote" role="status"></p>
         <h2>Como se forma</h2>
         <ul id="parts"></ul>
@@ -92,13 +96,19 @@
       <p id="drillWord" lang="ja"></p>
       <p id="drillInfo" role="status"></p>
       <div id="options"></div>
+      <form id="typing">
+        <input id="typed" type="text" lang="ja" aria-label="Leitura em hiragana ou romaji" placeholder="hiragana ou romaji"
+          autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <p id="typedPreview" lang="ja"></p>
+      </form>
       <div id="write">
         <div id="board" lang="ja"></div>
         <div id="tools" class="tools"><button id="undo">Desfazer traço</button><button id="clear">Limpar</button></div>
         <p id="strokes" role="status"></p>
       </div>
-      <button id="drillListen">Ouvir</button>
+      <div class="actions"><button id="drillListen">Ouvir</button><button id="replay">Ver a ordem</button></div>
       <p id="drillVoice" role="status"></p>
+      <div id="drillSentence"></div>
     </section>
     <section id="result">
       <h1 id="score"></h1>
@@ -109,6 +119,12 @@
       <button id="drillNext" class="primary"></button>
       <div id="selfGrade" class="choice"><button data-ok="">Errei</button><button data-ok="1">Acertei</button></div>
     </footer>
+  </main>
+  <main id="stats" class="session" hidden>
+    <header><button id="statsBack" class="quiet">Voltar</button></header>
+    <h1>Estatísticas</h1>
+    <p id="statsFacts"></p>
+    <div id="statsList"></div>
   </main>
   <script type="module" src="app.js"></script>
 </body>

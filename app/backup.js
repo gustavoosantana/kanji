@@ -1,9 +1,10 @@
 import { clampGoal } from './srs.js';
 
 const VERSION = 1;
-const SKILLS = ['meaning', 'reading', 'writing'];
+const SKILLS = ['meaning', 'reading', 'typing', 'writing'];
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isCard = (p) => isObject(p) && ['first', 'interval', 'due', 'last'].every((f) => Number.isFinite(p[f]));
+const isCard = (p) => isObject(p) && ['first', 'interval', 'due', 'last'].every((f) => Number.isFinite(p[f]))
+  && ['ok', 'bad'].every((f) => p[f] === undefined || Number.isFinite(p[f]));
 const keep = (object, valid) =>
   Object.fromEntries(Object.entries(isObject(object) ? object : {}).filter(([, v]) => valid(v)));
 
@@ -16,6 +17,8 @@ export function normalize(raw) {
     reading: keep(s.reading, isCard),
     meaning: keep(s.meaning, isCard),
     writing: keep(s.writing, isCard),
+    typing: keep(s.typing, isCard),
+    days: keep(s.days, Number.isFinite),
     skills: Array.isArray(s.skills) ? SKILLS.filter((k) => s.skills.includes(k)) : SKILLS,
     romaji: s.romaji !== false,
     goal: clampGoal(s.goal) ?? 5,

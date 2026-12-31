@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KANJI, STROKES } from '../app/kanji.js';
-import { gradePractice, meaningChoices, readingChoices, seenWords, session, toRomaji, writable } from '../app/practice.js';
+import { KANJI } from '../app/kanji.js';
+import { STROKES } from '../app/strokes.js';
+import { checkTyped, gradePractice, meaningChoices, readingChoices, seenWords, session, toHiragana, toRomaji, writable } from '../app/practice.js';
 
 const card = (due) => ({ first: 1, interval: 3, due, last: 1 });
 const all = seenWords(KANJI, Object.fromEntries(KANJI.map((k) => [k.id, card(1)])));
@@ -79,13 +80,13 @@ test('só pede para escrever palavras com todos os kanjis já vistos', () => {
 });
 
 test('todo kanji tem número de traços', () => {
-  for (const k of KANJI) assert.ok(STROKES[k.id] >= 1, k.id);
+  for (const k of KANJI) assert.ok(STROKES[k.id]?.length >= 1, k.id);
   assert.equal(Object.keys(STROKES).length, KANJI.length);
 });
 
 test('acerto antes da hora não adianta a revisão; erro sempre conta', () => {
   assert.equal(gradePractice(undefined, true, 100, 1).due, 103);
-  assert.deepEqual(gradePractice(card(120), true, 100, 1), card(120));
+  assert.deepEqual(gradePractice(card(120), true, 100, 1), { ...card(120), ok: 1, bad: 0 });
   assert.equal(gradePractice(card(120), false, 100, 1).due, 100);
 });
 
@@ -99,4 +100,25 @@ test('opções erradas preferem palavras que dividem um kanji', () => {
     const wrong = readingChoices(find('一月'), seeded(seed)).filter((o) => o !== 'いちがつ');
     assert.ok(wrong.some((o) => months.includes(o)), wrong.join());
   }
+});
+
+test('digitação aceita hiragana e romaji de todas as palavras', () => {
+  for (const w of all) {
+    assert.equal(checkTyped(w.kana, w.kana), 'right', w.kana);
+    assert.equal(checkTyped(w.romaji, w.kana), 'right', w.romaji);
+  }
+});
+
+test('romaji vira hiragana como em um teclado', () => {
+  const cases = { hanabi: 'はなび', nichiyoubi: 'にちようび', gakkou: 'がっこう', onna: 'おんな', shinbun: 'しんぶん',
+    kyuujitsu: 'きゅうじつ', densha: 'でんしゃ', hon: 'ほん', josei: 'じょせい', tuti: 'つち', 'kon’ya': 'こんや', matcha: 'まっちゃ' };
+  for (const [romaji, kana] of Object.entries(cases)) assert.equal(toHiragana(romaji), kana);
+  assert.equal(toHiragana('ハナビ'), 'はなび');
+});
+
+test('digitação avisa quando só falta a vogal longa', () => {
+  assert.equal(checkTyped('nichiyobi', 'にちようび'), 'almost');
+  assert.equal(checkTyped(' Hanabi ', 'はなび'), 'right');
+  assert.equal(checkTyped('hanami', 'はなび'), 'wrong');
+  assert.equal(checkTyped('', 'はなび'), 'wrong');
 });

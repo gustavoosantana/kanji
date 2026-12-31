@@ -1,7 +1,7 @@
 // Deixa o app abrir sem internet. Com internet, busca sempre a versão mais nova.
 const CACHE = 'japan-v1';
 const FILES = [
-  './', 'index.html', 'style.css', 'app.js', 'srs.js', 'kanji.js', 'backup.js', 'practice.js', 'draw.js',
+  './', 'index.html', 'style.css', 'app.js', 'srs.js', 'kanji.js', 'backup.js', 'practice.js', 'draw.js', 'strokes.js', 'sentences.js', 'stats.js',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
 ];
 const TIMEOUT = 3000;

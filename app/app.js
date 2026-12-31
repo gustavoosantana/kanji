@@ -1,8 +1,11 @@
-import { createBoard } from './draw.js';
+import { createBoard, strokeOrder } from './draw.js';
 import { createBackup, normalize, parseBackup } from './backup.js';
-import { KANJI, STROKES } from './kanji.js';
-import { gradePractice, meaningChoices, readingChoices, seenWords, session, toRomaji, writable } from './practice.js';
+import { KANJI } from './kanji.js';
+import { checkTyped, gradePractice, meaningChoices, readingChoices, seenWords, session, toHiragana, toRomaji, writable } from './practice.js';
+import { SENTENCES, needsReading } from './sentences.js';
 import { clampGoal, dayNumber, grade, pending } from './srs.js';
+import { logAnswer, summary } from './stats.js';
+import { STROKES } from './strokes.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'japan.v1';
@@ -95,6 +98,7 @@ function showHome() {
   renderToday();
   $('study').hidden = true;
   $('drill').hidden = true;
+  $('stats').hidden = true;
   $('home').hidden = false;
 }
 
@@ -102,9 +106,11 @@ function showHome() {
 
 function show(card, mode) {
   current = card;
+  $('showStrokes').textContent = 'Ver os traços';
   const quiz = mode === 'quiz';
   const byKeyword = quiz && state.front === 'keyword';
   $('home').hidden = true;
+  $('stats').hidden = true;
   $('study').hidden = false;
   $('kanji').textContent = card.id;
   $('kanji').hidden = byKeyword;
@@ -149,8 +155,29 @@ function wordItem(w, note) {
   button.append(el('span', 'text', w.text, 'ja'), info);
   button.addEventListener('click', () => speak(w.kana, note));
   const item = el('li');
-  item.append(button);
+  item.append(button, sentenceNode(w.text, note));
   return item;
+}
+
+/** Frase de exemplo. A leitura aparece só sobre os kanjis ainda não estudados. */
+function sentenceNode(word, note) {
+  const { pieces, spaced, meaning } = SENTENCES[word];
+  const button = el('button', 'sentence');
+  const line = el('span', 'ja', '', 'ja');
+  for (const piece of pieces) {
+    if (needsReading(piece, state.progress)) {
+      const ruby = el('ruby', '', piece.text);
+      ruby.append(el('rt', '', piece.kana));
+      line.append(ruby);
+    } else {
+      line.append(piece.text);
+    }
+  }
+  button.append(line);
+  if (state.romaji) button.append(el('small', '', toRomaji(spaced), 'ja-Latn'));
+  button.append(el('small', '', meaning));
+  button.addEventListener('click', () => speak(pieces.map((p) => p.text).join(''), note));
+  return button;
 }
 
 function showNext() {
@@ -162,6 +189,7 @@ function showNext() {
 }
 
 function rate(rating) {
+  if (rating !== 'learn') state.days = logAnswer(state.days, today());
   state.progress[current.id] = grade(state.progress[current.id], rating, today(), Date.now());
   save();
   showNext();
@@ -174,7 +202,7 @@ let board = null;
 
 function practicePools() {
   const words = seenWords(KANJI, state.progress);
-  const pools = { meaning: words, reading: words, writing: words.filter((w) => writable(w, state.progress)) };
+  const pools = { meaning: words, reading: words, typing: words, writing: words.filter((w) => writable(w, state.progress)) };
   return Object.fromEntries(state.skills.map((skill) => [skill, pools[skill]]));
 }
 
@@ -203,19 +231,28 @@ function showQuestion() {
   $('drillWord').lang = writing ? 'pt-BR' : 'ja';
   $('drillWord').textContent = writing ? word.meaning : word.text;
   $('drillInfo').textContent = {
-    meaning: 'O que significa?', reading: 'Como se lê?', writing: `Escreva em kanji: ${withRomaji(word.kana)}`,
+    meaning: 'O que significa?', reading: 'Como se lê?', typing: 'Digite a leitura.', writing: `Escreva em kanji: ${withRomaji(word.kana)}`,
   }[skill];
   $('drillListen').hidden = true;
+  $('replay').hidden = true;
   $('drillVoice').textContent = '';
-  $('options').hidden = writing;
+  $('drillSentence').replaceChildren();
+  const typing = skill === 'typing';
+  $('options').hidden = writing || typing;
+  $('typing').hidden = !typing;
   $('write').hidden = !writing;
-  $('drillNext').hidden = !writing;
-  $('drillNext').textContent = writing ? 'Comparar com o modelo' : 'Continuar';
-  $('drillNext').onclick = writing ? () => compareWriting(question) : showQuestion;
+  $('drillNext').hidden = !writing && !typing;
+  $('drillNext').textContent = writing ? 'Comparar com o modelo' : typing ? 'Conferir' : 'Continuar';
+  $('drillNext').onclick = writing ? () => compareWriting(question) : typing ? () => checkTyping(question) : showQuestion;
   if (writing) {
     $('tools').hidden = false;
     $('strokes').textContent = '';
     board = createBoard($('board'), word.text);
+  } else if (typing) {
+    $('typed').value = '';
+    $('typed').readOnly = false;
+    $('typedPreview').textContent = '';
+    $('typed').focus();
   } else {
     showOptions(question);
   }
@@ -237,19 +274,39 @@ function showOptions(question) {
         else if (b === button) b.className = 'wrong';
       }
       const correct = option === right;
-      record(question, correct);
-      $('drillInfo').textContent = `${correct ? 'Certo!' : 'Não.'} ${word.text}: ${withRomaji(word.kana)}, ${word.meaning}.`;
-      offerSound(word);
-      $('drillNext').hidden = false;
-      $('drillNext').focus({ preventScroll: true });
+      finishAnswer(question, correct);
     });
     return button;
   }));
 }
 
+function checkTyping(question) {
+  const text = $('typed').value;
+  if (!text.trim()) return $('typed').focus();
+  const verdict = checkTyped(text, question.word.kana);
+  if (verdict === 'almost') { // não conta como erro: dá para corrigir
+    $('drillInfo').textContent = 'Quase! Confira se alguma vogal é longa ou curta.';
+    return $('typed').focus();
+  }
+  $('typed').readOnly = true;
+  $('typed').blur(); // fecha o teclado para a resposta aparecer
+  finishAnswer(question, verdict === 'right');
+}
+
+function finishAnswer(question, correct) {
+  const { word } = question;
+  record(question, correct);
+  $('drillInfo').textContent = `${correct ? 'Certo!' : 'Não.'} ${word.text}: ${withRomaji(word.kana)}, ${word.meaning}.`;
+  explain(word);
+  $('drillNext').hidden = false;
+  $('drillNext').textContent = 'Continuar';
+  $('drillNext').onclick = showQuestion;
+  $('drillNext').focus({ preventScroll: true });
+}
+
 function compareWriting(question) {
   const parts = board.compare().map(({ char, drawn }) =>
-    `${char} tem ${plural(STROKES[char], 'traço', 'traços')}${drawn ? `, você fez ${drawn}` : ''}`);
+    `${char} tem ${plural(STROKES[char].length, 'traço', 'traços')}${drawn ? `, você fez ${drawn}` : ''}`);
   $('strokes').textContent = `${parts.join('. ')}.`;
   $('drillInfo').textContent = 'O modelo está em azul, atrás do seu. Ficou igual?';
   $('tools').hidden = true;
@@ -260,10 +317,13 @@ function compareWriting(question) {
     record(question, Boolean(e.target.dataset.ok));
     showQuestion();
   };
-  offerSound(question.word);
+  explain(question.word);
+  $('replay').hidden = false;
 }
 
-function offerSound(word) {
+/** Depois da resposta: som e frase de exemplo. */
+function explain(word) {
+  $('drillSentence').replaceChildren(sentenceNode(word.text, $('drillVoice')));
   $('drillListen').hidden = false;
   $('drillListen').onclick = () => speak(word.kana, $('drillVoice'));
 }
@@ -272,6 +332,8 @@ function offerSound(word) {
 function record(question, correct) {
   const { word, skill } = question;
   const retry = drill.missed.has(question);
+  state.days = logAnswer(state.days, today());
+  save();
   drill.queue.shift();
   if (!correct) {
     drill.missed.set(question, word);
@@ -293,6 +355,39 @@ function showResult() {
   $('drillNext').hidden = false;
   $('drillNext').textContent = 'Concluir';
   $('drillNext').onclick = showHome;
+}
+
+// ---------- Estatísticas ----------
+
+const SKILL_NAMES = {
+  progress: 'Lições e revisões', meaning: 'Significado', reading: 'Leitura, com opções',
+  typing: 'Leitura, digitando', writing: 'Escrita',
+};
+
+function showStats() {
+  const s = summary(state, KANJI, today());
+  $('statsFacts').textContent = `Hoje: ${plural(s.answersToday, 'resposta', 'respostas')}. `
+    + `Últimos 7 dias: estudou em ${s.daysThisWeek}. `
+    + `Até amanhã: ${plural(s.tomorrow, 'revisão', 'revisões')}.`;
+  $('statsList').replaceChildren(...s.skills.map(({ skill, asked, percent, weak }) => {
+    const section = el('section');
+    section.append(el('h2', '', SKILL_NAMES[skill]),
+      el('p', '', asked ? `${percent}% de acerto em ${plural(asked, 'resposta', 'respostas')}` : 'Nenhuma resposta ainda'));
+    if (weak.length) {
+      const list = el('div', 'weak');
+      list.append(...weak.map((id) => {
+        const button = el('button', '', id, 'ja');
+        button.setAttribute('aria-label', `${id}, ver como se forma`);
+        button.addEventListener('click', () => show(KANJI.find((k) => k.id === id), 'browse'));
+        return button;
+      }));
+      section.append(el('p', '', 'Para reforçar:'), list);
+    }
+    return section;
+  }));
+  $('home').hidden = true;
+  $('stats').hidden = false;
+  scrollTo(0, 0);
 }
 
 // ---------- Backup ----------
@@ -348,6 +443,17 @@ $('start').addEventListener('click', showNext);
 $('back').addEventListener('click', showHome);
 $('practice').addEventListener('click', startDrill);
 $('drillBack').addEventListener('click', showHome);
+$('openStats').addEventListener('click', showStats);
+$('statsBack').addEventListener('click', showHome);
+$('showStrokes').addEventListener('click', () => {
+  $('kanji').hidden = false;
+  $('kanji').replaceChildren(strokeOrder(current.id));
+  $('showStrokes').textContent = 'Repetir os traços';
+  scrollTo({ top: 0, behavior: 'smooth' });
+});
+$('replay').addEventListener('click', () => board.replay());
+$('typing').addEventListener('submit', (e) => { e.preventDefault(); $('drillNext').click(); });
+$('typed').addEventListener('input', () => { $('typedPreview').textContent = toHiragana($('typed').value); });
 $('undo').addEventListener('click', () => board.undo());
 $('clear').addEventListener('click', () => board.clear());
 $('skills').addEventListener('change', () => {
@@ -357,7 +463,7 @@ $('skills').addEventListener('change', () => {
 });
 $('reveal').addEventListener('click', () => show(current, 'answer'));
 // A lição entra na fila de hoje para ser testada depois de outros cartões.
-$('learned').addEventListener('click', () => rate('again'));
+$('learned').addEventListener('click', () => rate('learn'));
 $('grades').addEventListener('click', (e) => {
   if (e.target.dataset.rating) rate(e.target.dataset.rating);
 });

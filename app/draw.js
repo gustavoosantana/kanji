@@ -1,5 +1,30 @@
 // Quadro para escrever com o dedo. Um quadro por kanji; o hiragana da palavra já vem escrito.
+import { STROKES } from './strokes.js';
+
 const SVG = 'http://www.w3.org/2000/svg';
+
+function svgNode(tag, attributes) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  return node;
+}
+
+/** O kanji desenhado traço a traço. Com animate, um de cada vez e numerados. */
+export function strokeOrder(char, animate = true) {
+  const svg = svgNode('svg', { viewBox: '0 0 109 109', class: animate ? 'strokes animated' : 'strokes', role: 'img', 'aria-label': `Ordem dos traços de ${char}` });
+  STROKES[char].forEach((d, i) => {
+    const path = svgNode('path', { d, pathLength: 1 });
+    path.style.animationDelay = `${i * 0.7}s`;
+    svg.append(path);
+    if (!animate) return;
+    const [x, y] = d.match(/-?[\d.]+/g).map(Number);
+    const label = svgNode('text', { x: Math.max(2, x - 7), y: Math.max(9, y - 1) });
+    label.textContent = i + 1;
+    label.style.animationDelay = `${i * 0.7}s`;
+    svg.append(label);
+  });
+  return svg;
+}
 const isKana = (c) => /[ぁ-ゖ]/.test(c);
 
 export function createBoard(container, text) {
@@ -15,17 +40,13 @@ export function createBoard(container, text) {
       return { node };
     }
     node.className = 'paper box';
-    const model = document.createElement('span');
-    model.className = 'model';
-    model.textContent = char;
-    model.hidden = true;
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('viewBox', '0 0 100 100');
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', 'Espaço para escrever um kanji');
-    node.append(model, svg);
+    node.append(svg);
     listen(svg);
-    return { node, model, svg, char };
+    return { node, svg, char };
   });
 
   function listen(svg) {
@@ -57,16 +78,24 @@ export function createBoard(container, text) {
   container.className = `board size${Math.min(kanjiCount, 3)}`;
   container.replaceChildren(...boxes.map((b) => b.node));
 
+  function showModel(animate) {
+    for (const { node, svg, char } of boxes) {
+      if (!svg) continue;
+      node.querySelector('.strokes')?.remove();
+      node.prepend(strokeOrder(char, animate));
+      svg.style.opacity = animate ? 0.25 : 1;
+    }
+  }
+
   return {
+    replay() { showModel(true); },
     undo() { strokes.pop()?.remove(); },
     clear() { while (strokes.length) strokes.pop().remove(); },
     /** Mostra o modelo atrás do desenho e devolve quantos traços foram feitos em cada kanji. */
     compare() {
       locked = true;
-      return boxes.filter((b) => b.svg).map(({ model, svg, char }) => {
-        model.hidden = false;
-        return { char, drawn: svg.childElementCount };
-      });
+      showModel(false);
+      return boxes.filter((b) => b.svg).map(({ svg, char }) => ({ char, drawn: svg.childElementCount }));
     },
   };
 }

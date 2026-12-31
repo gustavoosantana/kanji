@@ -79,7 +79,3 @@ export const KANJI = [
   k('時', 'hora', '日 sol, 寺 templo', 'Quando o sol toca o telhado do templo, o sino anuncia a hora.', '時|とき|toki|momento, quando', '時計|とけい|tokei|relógio'),
   k('花', 'flor', '艹 grama, 化 transformação', 'A grama passa por uma transformação e um dia vira flor.', '花|はな|hana|flor', '花火|はなび|hanabi|fogos de artifício'),
 ];
-
-// Número de traços ao escrever à mão.
-const COUNTS = '一1二2三3上3下3口3日4月4目5田5十2古5明8人2大3小3中4山3川3石5火4水4土3木4林8森12本5休6体7女3子3好6力2男7王4玉5国8門8間12耳6聞14言7五4語14行6見7学8校10車7雨8電13話13食9飲12手4足7生5先6時10花7';
-export const STROKES = Object.fromEntries([...COUNTS.matchAll(/(\D)(\d+)/g)].map(([, id, n]) => [id, Number(n)]));

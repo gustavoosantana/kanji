@@ -83,7 +83,7 @@ export function session(pools, state, today, random = Math.random, size = 10) {
 
 /** Acertar antes da hora não adia a próxima revisão; errar sempre traz de volta. */
 export function gradePractice(state, correct, today, now) {
-  if (correct && state?.due > today) return state;
+  if (correct && state?.due > today) return { ...state, ok: (state.ok ?? 0) + 1, bad: state.bad ?? 0 };
   return grade(state, correct ? 'easy' : 'again', today, now);
 }
 
@@ -91,15 +91,21 @@ const ROWS = {
   '': 'あいうえお', k: 'かきくけこ', g: 'がぎぐげご', s: 'さしすせそ', z: 'ざじずぜぞ', t: 'たちつてと',
   d: 'だぢづでど', n: 'なにぬねの', h: 'はひふへほ', b: 'ばびぶべぼ', p: 'ぱぴぷぺぽ', m: 'まみむめも', r: 'らりるれろ',
 };
-const SOUNDS = { や: 'ya', ゆ: 'yu', よ: 'yo', わ: 'wa', を: 'o', ん: 'n' };
+const SOUNDS = { や: 'ya', ゆ: 'yu', よ: 'yo', わ: 'wa', を: 'o', ん: 'n', '。': '.', '、': ',' };
 for (const [consonant, row] of Object.entries(ROWS)) {
   [...row].forEach((kana, i) => { SOUNDS[kana] = consonant + 'aiueo'[i]; });
 }
 Object.assign(SOUNDS, { し: 'shi', じ: 'ji', ち: 'chi', ぢ: 'ji', つ: 'tsu', づ: 'zu', ふ: 'fu' });
 const SMALL = { ゃ: 'a', ゅ: 'u', ょ: 'o' };
 
-/** Hiragana para romaji, com traço nas vogais longas (おう → ō). */
-export function toRomaji(kana) {
+const PARTICLES = { は: 'wa', へ: 'e' };
+
+/** Hiragana para romaji, com traço nas vogais longas (おう → ō). Aceita frases separadas por espaços. */
+export function toRomaji(text) {
+  return text.split(' ').map((w) => PARTICLES[w] ?? wordToRomaji(w)).join(' ');
+}
+
+function wordToRomaji(kana) {
   let out = '';
   let double = false;
   for (const c of kana) {
@@ -114,4 +120,51 @@ export function toRomaji(kana) {
     double = false;
   }
   return out.replace(/o[ou]/g, 'ō').replace(/uu/g, 'ū');
+}
+
+// Romaji para hiragana, como no teclado: quebra em sílabas, a mais longa primeiro.
+const SYLLABLES = {};
+for (const [consonant, row] of Object.entries(ROWS)) {
+  [...row].forEach((kana, i) => { SYLLABLES[consonant + 'aiueo'[i]] = kana; });
+}
+for (const [kana, romaji] of Object.entries(SOUNDS)) if (/[ぁ-ゖ]/.test(kana) && !'をぢづ'.includes(kana)) SYLLABLES[romaji] = kana;
+SYLLABLES.wo = 'を';
+for (const kana of 'きぎしじちにひびぴみり') {
+  for (const [small, vowel] of Object.entries(SMALL)) {
+    const long = `${Object.keys(ROWS).find((c) => ROWS[c].includes(kana))}y${vowel}`;
+    const base = SOUNDS[kana].slice(0, -1);
+    SYLLABLES[long] = kana + small;
+    SYLLABLES[base + (/(sh|ch|j)$/.test(base) ? '' : 'y') + vowel] = kana + small;
+  }
+}
+const MACRONS = { ā: 'aa', ī: 'ii', ū: 'uu', ē: 'ei', ō: 'ou' };
+
+export function toHiragana(text) {
+  let rest = text.normalize('NFC').toLowerCase().replace(/[\s-]/g, '')
+    .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    .replace(/[āīūēō]/g, (c) => MACRONS[c]);
+  let out = '';
+  while (rest) {
+    const syllable = [3, 2, 1].map((n) => rest.slice(0, n)).find((s) => SYLLABLES[s] && s !== 'n');
+    if (syllable) {
+      out += SYLLABLES[syllable];
+      rest = rest.slice(syllable.length);
+    } else if (/^n['’]?/.test(rest)) {
+      out += 'ん';
+      rest = rest.replace(/^n['’]?/, '');
+    } else {
+      out += /^([a-z])\1|^tch/.test(rest) ? 'っ' : rest[0];
+      rest = rest.slice(1);
+    }
+  }
+  return out;
+}
+
+/** 'right', 'wrong' ou 'almost' (só errou o tamanho de uma vogal). */
+export function checkTyped(text, kana) {
+  const typed = toHiragana(text);
+  const macrons = text.normalize('NFC').toLowerCase().replace(/[\s-]/g, '');
+  if (typed === kana || macrons === toRomaji(kana)) return 'right';
+  const flat = (k) => toRomaji(k).normalize('NFD').replace(/\u0304/g, '');
+  return typed && flat(typed) === flat(kana) ? 'almost' : 'wrong';
 }

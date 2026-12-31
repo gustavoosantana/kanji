@@ -14,13 +14,17 @@ export function dayNumber(date) {
   return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
 }
 
-/** Devolve o novo estado do cartão. rating: 'again' | 'hard' | 'easy'. */
+/** Devolve o novo estado do cartão. rating: 'learn' (lição, sem nota) | 'again' | 'hard' | 'easy'. */
 export function grade(state, rating, today, now) {
   const previous = state?.interval ?? 0;
   let interval = 0;
   if (rating === 'hard') interval = Math.max(previous + 1, Math.round(previous * 1.2));
   if (rating === 'easy') interval = previous === 0 ? 3 : Math.round(previous * 2.5);
-  return { first: state?.first ?? today, interval, due: today + interval, last: now };
+  return {
+    first: state?.first ?? today, interval, due: today + interval, last: now,
+    ok: (state?.ok ?? 0) + (rating === 'hard' || rating === 'easy' ? 1 : 0),
+    bad: (state?.bad ?? 0) + (rating === 'again' ? 1 : 0),
+  };
 }
 
 /**
