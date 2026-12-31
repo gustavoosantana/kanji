@@ -22,6 +22,7 @@
         kanjis novos por dia</label>
       <p id="pace" role="status"></p>
       <button id="start" class="primary"></button>
+      <button id="practice"></button>
     </section>
     <section>
       <h2>Todos os kanjis</h2>
@@ -48,7 +49,7 @@
     </section>
   </main>
 
-  <main id="study" hidden>
+  <main id="study" class="session" hidden>
     <header><button id="back" class="quiet">Voltar</button><span id="left"></span></header>
     <section id="card">
       <div class="paper" lang="ja" id="kanji"></div>
@@ -66,7 +67,7 @@
         <label for="mine">Minha história</label>
         <textarea id="mine" rows="2" placeholder="Uma imagem sua fixa melhor que a minha"></textarea>
         <h2>Palavras</h2>
-        <ul id="words"></ul>
+        <ul id="words" class="words"></ul>
       </div>
     </section>
     <footer>
@@ -78,6 +79,22 @@
         <button data-rating="easy">Fácil</button>
       </div>
     </footer>
+  </main>
+  <main id="reading" class="session" hidden>
+    <header><button id="readingBack" class="quiet">Voltar</button><span id="readingLeft"></span></header>
+    <section id="question">
+      <p id="readingWord" lang="ja"></p>
+      <p id="readingInfo" role="status"></p>
+      <div id="options"></div>
+      <button id="readingListen">Ouvir</button>
+      <p id="readingVoice" role="status"></p>
+    </section>
+    <section id="result">
+      <h1 id="score"></h1>
+      <p id="resultNote"></p>
+      <ul id="missed" class="words"></ul>
+    </section>
+    <footer><button id="readingNext" class="primary"></button></footer>
   </main>
   <script type="module" src="app.js"></script>
 </body>

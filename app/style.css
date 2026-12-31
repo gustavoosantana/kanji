@@ -32,7 +32,7 @@ button:disabled { opacity: .55; cursor: default; }
 .primary { width: 100%; min-height: 54px; background: var(--indigo); color: var(--on-indigo); border-color: transparent; }
 .quiet { background: none; border: 0; padding-inline: 0; color: var(--indigo); }
 
-#summary, #hint, #left, .romaji, #voiceNote, #pace, #usedIn { color: var(--muted); }
+#summary, #hint, #left, #readingLeft, #readingInfo, #readingVoice, #resultNote, .romaji, #voiceNote, #pace, #usedIn { color: var(--muted); }
 input[type=number], select, textarea {
   border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: inherit; font: inherit;
 }
@@ -55,8 +55,8 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid var(--indigo);
 .settings .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .check input { width: 22px; height: 22px; accent-color: var(--indigo); }
 
-#study { padding-bottom: 0; }
-#study header { display: flex; justify-content: space-between; align-items: center; }
+.session { padding-bottom: 0; }
+.session header { display: flex; justify-content: space-between; align-items: center; }
 #card { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
 /* Quadro de caligrafia, com as guias usadas para treinar kanji. */
 .paper {
@@ -81,17 +81,30 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid var(--indigo);
 #parts:not(:empty) { margin-bottom: 12px; }
 #parts li { display: flex; align-items: center; gap: 8px; }
 #parts .glyph { font: 34px/1.1 var(--kanji); color: var(--indigo); }
-#words { border-top: 1px solid var(--line); text-align: left; }
-#words button {
+.words { border-top: 1px solid var(--line); text-align: left; }
+.words button {
   display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center;
   width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
   background: none; font-weight: 400; text-align: left;
 }
-#words .text { font: 26px/1.2 var(--kanji); min-width: 3.2em; }
-#words small { display: block; color: var(--muted); font-size: 15px; }
+.words .text { font: 26px/1.2 var(--kanji); min-width: 3.2em; }
+.words small { display: block; color: var(--muted); font-size: 15px; }
 #voiceNote:not(:empty) { margin-top: 12px; font-size: 15px; }
 footer {
   position: sticky; bottom: 0; margin: 0 -20px; padding: 10px 20px max(12px, env(safe-area-inset-bottom)); background: var(--ground);
 }
 #grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 #grades button { padding-inline: 6px; }
+
+#question, #result { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+#readingWord { margin-top: 5vh; font: min(24vw, 96px)/1.2 var(--kanji); }
+#readingInfo { min-height: 3em; }
+#options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+#options button { min-height: 72px; padding: 8px; font-size: 21px; font-weight: 500; }
+#options small { display: block; color: var(--muted); font-size: 15px; font-weight: 400; }
+#options button:disabled { opacity: .5; }
+#options .right:disabled, #options .wrong:disabled { opacity: 1; }
+#options .right { background: var(--known); border: 2px solid var(--indigo); }
+#options .wrong { border: 2px dashed var(--ink); text-decoration: line-through; }
+#result h1 { margin-top: 12vh; }
+#missed { width: 100%; }

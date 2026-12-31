@@ -1,5 +1,6 @@
 import { createBackup, normalize, parseBackup } from './backup.js';
 import { KANJI } from './kanji.js';
+import { choices, gradeReading, seenWords, session, toRomaji } from './reading.js';
 import { clampGoal, dayNumber, grade, pending } from './srs.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,14 +30,14 @@ function el(tag, className, text, lang) {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-function speak(kana) {
+function speak(kana, note = $('voiceNote')) {
   const voices = window.speechSynthesis?.getVoices() ?? [];
   const voice = voices.find((v) => v.lang.replace('_', '-').startsWith('ja'));
   if (!window.speechSynthesis || (voices.length && !voice)) {
-    $('voiceNote').textContent = 'Este aparelho não tem uma voz japonesa instalada.';
+    note.textContent = 'Este aparelho não tem uma voz japonesa instalada.';
     return;
   }
-  $('voiceNote').textContent = '';
+  note.textContent = '';
   const speech = new SpeechSynthesisUtterance(kana);
   speech.lang = 'ja-JP';
   if (voice) speech.voice = voice;
@@ -61,6 +62,11 @@ function renderToday() {
   ].filter(Boolean).join(' e ');
   $('start').disabled = cards.length === 0;
   $('start').textContent = label ? `Estudar: ${label}` : 'Tudo feito por hoje';
+  const words = seenWords(KANJI, state.progress).length;
+  $('practice').disabled = words === 0;
+  $('practice').textContent = words === 0
+    ? 'Treinar leitura: estude um kanji antes'
+    : `Treinar leitura (${plural(words, 'palavra', 'palavras')})`;
 }
 
 function showHome() {
@@ -86,6 +92,7 @@ function showHome() {
     : 'Seu progresso fica só neste aparelho. Salve uma cópia de vez em quando.';
   renderToday();
   $('study').hidden = true;
+  $('reading').hidden = true;
   $('home').hidden = false;
 }
 
@@ -130,16 +137,18 @@ function renderDetails(card) {
   $('usedIn').textContent = users.length
     ? `Vira peça em: ${users.map((c) => `${c.id} ${c.keyword}`).join(', ')}` : '';
   $('mine').value = state.stories[card.id] ?? '';
-  $('words').replaceChildren(...card.words.map((w) => {
-    const info = el('span', '', w.meaning);
-    info.append(el('small', '', state.romaji ? `${w.kana} · ${w.romaji}` : w.kana));
-    const button = el('button');
-    button.append(el('span', 'text', w.text, 'ja'), info);
-    button.addEventListener('click', () => speak(w.kana));
-    const item = el('li');
-    item.append(button);
-    return item;
-  }));
+  $('words').replaceChildren(...card.words.map((w) => wordItem(w, $('voiceNote'))));
+}
+
+function wordItem(w, note) {
+  const info = el('span', '', w.meaning);
+  info.append(el('small', '', state.romaji ? `${w.kana} · ${w.romaji}` : w.kana));
+  const button = el('button');
+  button.append(el('span', 'text', w.text, 'ja'), info);
+  button.addEventListener('click', () => speak(w.kana, note));
+  const item = el('li');
+  item.append(button);
+  return item;
 }
 
 function showNext() {
@@ -154,6 +163,76 @@ function rate(rating) {
   state.progress[current.id] = grade(state.progress[current.id], rating, today(), Date.now());
   save();
   showNext();
+}
+
+// ---------- Treino de leitura ----------
+
+let drill = null; // { queue, total, missed }: a fila tem as palavras que faltam
+
+function startReading() {
+  const queue = session(seenWords(KANJI, state.progress), state.reading, today());
+  drill = { queue, total: queue.length, missed: new Map() };
+  $('home').hidden = true;
+  $('reading').hidden = false;
+  showQuestion();
+}
+
+function showQuestion() {
+  const [word] = drill.queue;
+  $('question').hidden = !word;
+  $('result').hidden = Boolean(word);
+  scrollTo(0, 0);
+  if (!word) return showResult();
+  $('readingLeft').textContent = drill.queue.length === 1 ? 'Falta 1' : `Faltam ${drill.queue.length}`;
+  $('readingWord').textContent = word.text;
+  $('readingInfo').textContent = 'Como se lê?';
+  $('readingListen').hidden = true;
+  $('readingVoice').textContent = '';
+  $('readingNext').hidden = true;
+  $('readingNext').textContent = 'Continuar';
+  $('options').replaceChildren(...choices(word).map((kana) => {
+    const button = el('button', '', kana, 'ja');
+    button.dataset.kana = kana;
+    if (state.romaji) button.append(el('small', '', toRomaji(kana), 'ja-Latn'));
+    button.addEventListener('click', () => answer(word, kana));
+    return button;
+  }));
+}
+
+function answer(word, chosen) {
+  const correct = chosen === word.kana;
+  const retry = drill.missed.has(word.text);
+  drill.queue.shift();
+  if (!correct) {
+    drill.missed.set(word.text, word);
+    drill.queue.push(word); // volta no fim desta sessão
+  }
+  // Acertar na repetição não apaga o erro: a palavra volta no próximo treino.
+  if (!retry) {
+    state.reading[word.text] = gradeReading(state.reading[word.text], correct, today(), Date.now());
+    save();
+  }
+  for (const button of $('options').children) {
+    button.disabled = true;
+    if (button.dataset.kana === word.kana) button.className = 'right';
+    else if (button.dataset.kana === chosen) button.className = 'wrong';
+  }
+  $('readingInfo').textContent = `${correct ? 'Certo!' : `Não. É ${word.kana}.`} Significa: ${word.meaning}.`;
+  $('readingListen').hidden = false;
+  $('readingListen').onclick = () => speak(word.kana, $('readingVoice'));
+  $('readingNext').hidden = false;
+  $('readingNext').focus({ preventScroll: true });
+}
+
+function showResult() {
+  const missed = [...drill.missed.values()];
+  $('readingLeft').textContent = '';
+  $('score').textContent = `${drill.total - missed.length} de ${drill.total} de primeira`;
+  $('resultNote').textContent = missed.length
+    ? 'Estas voltam no próximo treino. Toque para ouvir.' : 'Você leu todas sem errar.';
+  $('missed').replaceChildren(...missed.map((w) => wordItem(w, $('resultNote'))));
+  $('readingNext').hidden = false;
+  $('readingNext').textContent = 'Concluir';
 }
 
 // ---------- Backup ----------
@@ -207,6 +286,9 @@ $('file').addEventListener('change', async (e) => {
 
 $('start').addEventListener('click', showNext);
 $('back').addEventListener('click', showHome);
+$('practice').addEventListener('click', startReading);
+$('readingBack').addEventListener('click', showHome);
+$('readingNext').addEventListener('click', () => ($('question').hidden ? showHome() : showQuestion()));
 $('reveal').addEventListener('click', () => show(current, 'answer'));
 // A lição entra na fila de hoje para ser testada depois de outros cartões.
 $('learned').addEventListener('click', () => rate('again'));
@@ -232,7 +314,7 @@ $('romaji').addEventListener('change', (e) => { state.romaji = e.target.checked;
 $('front').addEventListener('change', (e) => { state.front = e.target.value; save(); });
 // O app pode ficar aberto de um dia para o outro.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !current) showHome();
+  if (!document.hidden && !$('home').hidden) showHome();
 });
 
 // navigator.standalone só existe no iPhone/iPad: false quer dizer aberto no Safari.

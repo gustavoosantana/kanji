@@ -12,6 +12,7 @@ export function normalize(raw) {
   return {
     progress: keep(s.progress, isCard),
     stories: keep(s.stories, (v) => typeof v === 'string'),
+    reading: keep(s.reading, isCard),
     romaji: s.romaji !== false,
     goal: clampGoal(s.goal) ?? 5,
     front: s.front === 'keyword' ? 'keyword' : 'kanji',

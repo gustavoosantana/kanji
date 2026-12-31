@@ -6,7 +6,7 @@ import { createBackup, normalize, parseBackup } from '../app/backup.js';
 const progress = { 日: { first: 1, interval: 3, due: 4, last: 5 } };
 
 test('backup salvo volta igual', () => {
-  const state = normalize({ progress, stories: { 日: 'minha' }, goal: 8, romaji: false, front: 'keyword' });
+  const state = normalize({ progress, stories: { 日: 'minha' }, reading: { 日本: progress.日 }, goal: 8, romaji: false, front: 'keyword' });
   assert.deepEqual(parseBackup(createBackup(state)), state);
 });
 
@@ -21,7 +21,7 @@ test('recusa backup de versão futura', () => {
 });
 
 test('normalize usa padrões e descarta dados corrompidos', () => {
-  assert.deepEqual(normalize(null), { progress: {}, stories: {}, romaji: true, goal: 5, front: 'kanji', lastBackup: null });
+  assert.deepEqual(normalize(null), { progress: {}, stories: {}, reading: {}, romaji: true, goal: 5, front: 'kanji', lastBackup: null });
   const s = normalize({ progress: { ...progress, 月: { due: 'x' }, 火: null }, stories: { 日: 3 }, goal: 999, front: 'x' });
   assert.deepEqual(s.progress, progress);
   assert.deepEqual(s.stories, {});
