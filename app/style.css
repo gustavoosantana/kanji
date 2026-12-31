@@ -8,7 +8,8 @@
   --indigo: light-dark(#234a86, #a9c5f5);
   --on-indigo: light-dark(#ffffff, #10203a);
   --known: light-dark(#d9e5f6, #26395a);
-  --mincho: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  /* Sem serifa: a Mincho põe um triângulo no fim dos traços, que não se escreve à mão. */
+  --kanji: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -42,7 +43,7 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid var(--indigo);
 #goal { width: 3.2em; min-height: 48px; margin: 0 4px; text-align: center; font-size: 24px; font-weight: 700; }
 #grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 #grid button {
-  width: 100%; min-height: 0; padding: 0; aspect-ratio: 1; border-radius: 8px; font: 27px/1 var(--mincho);
+  width: 100%; min-height: 0; padding: 0; aspect-ratio: 1; border-radius: 8px; font: 27px/1 var(--kanji);
 }
 #grid .new { color: var(--muted); border-style: dashed; background: none; }
 #grid .known { background: var(--known); border-color: transparent; }
@@ -60,7 +61,7 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid var(--indigo);
 /* Quadro de caligrafia, com as guias usadas para treinar kanji. */
 .paper {
   display: grid; place-items: center; width: min(58vw, 230px); aspect-ratio: 1;
-  border: 2px solid var(--indigo); font: min(44vw, 172px)/1 var(--mincho);
+  border: 2px solid var(--indigo); font: min(44vw, 172px)/1 var(--kanji);
   background:
     repeating-linear-gradient(var(--line) 0 6px, transparent 6px 12px) center / 1px 100% no-repeat,
     repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 12px) center / 100% 1px no-repeat,
@@ -79,14 +80,14 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid var(--indigo);
 #parts { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 #parts:not(:empty) { margin-bottom: 12px; }
 #parts li { display: flex; align-items: center; gap: 8px; }
-#parts .glyph { font: 34px/1.1 var(--mincho); color: var(--indigo); }
+#parts .glyph { font: 34px/1.1 var(--kanji); color: var(--indigo); }
 #words { border-top: 1px solid var(--line); text-align: left; }
 #words button {
   display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center;
   width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
   background: none; font-weight: 400; text-align: left;
 }
-#words .text { font: 26px/1.2 var(--mincho); min-width: 3.2em; }
+#words .text { font: 26px/1.2 var(--kanji); min-width: 3.2em; }
 #words small { display: block; color: var(--muted); font-size: 15px; }
 #voiceNote:not(:empty) { margin-top: 12px; font-size: 15px; }
 footer {
